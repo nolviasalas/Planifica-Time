@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#2F5D62">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planifica Time">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Planifica Time</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calma, adulta, cercana — la agenda impresa de Verónica Salas hecha app
+   IDEA: la agenda de papel: una semana por "doble página", tabla T.P.S. + días
+   PICTURE: la tabla de prioridades con su anillo de avance; la rueda de la vida
+   COLOUR and TYPE: petróleo dominante, crema de fondo, terracota de acento; DM Serif Display + DM Sans
+   LAYOUT: una columna de lectura, barra de pestañas abajo como app de teléfono */
+:root{color-scheme:light dark;
+ --bg:light-dark(#F8F4EE,#141B1C);--card:light-dark(#FFFFFF,#1E2829);--ink:light-dark(#2B3437,#ECE7DF);--mute:light-dark(#6B7478,#A3ABAD);
+ --line:light-dark(#E2DDD4,#33403F);--pet:light-dark(#2F5D62,#7FB3B5);--petbg:light-dark(#2F5D62,#1F3D40);--terra:light-dark(#C27C5A,#E19C79);
+ --soft:light-dark(#EDE4D6,#263233);--tint:light-dark(#E6EEEE,#223234)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2.5px solid var(--terra);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--petbg);color:#F8F4EE;padding:12px max(5vw,16px) 14px}
+.top .row{max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-size:13px;letter-spacing:.06em;color:#EDE4D6}
+.brand b{font-family:"DM Serif Display",serif;font-weight:400;font-size:20px;letter-spacing:0;color:#fff;margin-left:4px}
+.hi{font-size:14px;color:#EDE4D6;text-align:right}
+main{max-width:720px;margin:0 auto;padding:18px max(4vw,14px) 110px}
+.view{display:none}.view.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
+.card h2{font-size:24px;color:var(--pet);margin-bottom:4px}
+.sub{color:var(--mute);font-size:14px;margin:0 0 12px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{background:none;border:0;padding:9px 4px 10px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12.5px;color:var(--mute);min-height:58px}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--pet);font-weight:700}
+.btn{border:0;border-radius:999px;padding:11px 18px;background:var(--pet);color:var(--bg);font-weight:700;min-height:44px}
+.btn.ghost{background:transparent;color:var(--pet);border:1.5px solid var(--pet)}
+.btn.small{padding:7px 14px;min-height:38px;font-size:14px}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);display:inline-flex;align-items:center;justify-content:center}
+input[type=text],textarea,select{width:100%;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:10px 12px;font-size:16px}
+textarea{resize:vertical;min-height:64px}
+label.l{display:block;font-size:13px;font-weight:700;color:var(--pet);margin:12px 0 5px}
+</style>
+
+<header class="top"><div class="row">
+ <div class="brand">PLANIFICA<b>Time</b></div>
+ <div class="hi" id="hello"></div>
+</div></header>
+
+<main>
+<style>
+.weeknav{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.weeknav .mid{flex:1;text-align:center}
+.weeknav h1{font-size:30px;color:var(--ink)}
+.weeknav .dates{color:var(--mute);font-size:14.5px}
+.hero{display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--petbg);color:#F8F4EE;border:0}
+.hero h2{color:#fff}.hero .sub{color:#DCE6E4;margin:4px 0 10px}
+.ring{width:96px;height:96px}
+.tps{display:grid;gap:12px}
+.area{border-left:5px solid var(--c);padding:6px 0 6px 12px}
+.area .an{font-size:13px;font-weight:700;color:var(--c);letter-spacing:.03em;margin-bottom:6px}
+.step{display:flex;gap:10px;align-items:center;margin-bottom:6px}
+.chk{appearance:none;flex:none;width:28px;height:28px;border:2px solid var(--c,var(--pet));border-radius:8px;background:var(--card);display:grid;place-items:center;cursor:pointer;margin:0}
+.chk:checked{background:var(--c,var(--pet))}
+.chk:checked::after{content:"";width:12px;height:7px;border:solid #fff;border-width:0 0 3px 3px;transform:rotate(-45deg) translate(1px,-2px)}
+.step input[type=text]{border-style:dashed}
+.step.done input[type=text]{text-decoration:line-through;color:var(--mute)}
+.q{display:flex;gap:8px;align-items:center;margin:12px 0 5px;font-weight:700;font-size:14px}
+.q i{width:24px;height:24px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-style:normal;font-size:13px;flex:none}
+.days{display:grid;gap:10px}
+.day{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card)}
+.day>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:13px 16px;cursor:pointer;min-height:52px}
+.day>summary::-webkit-details-marker{display:none}
+.day .dn{font-family:"DM Serif Display",serif;font-size:21px}
+.day .dd{color:var(--mute);font-size:14px}
+.day.today{border-color:var(--terra);box-shadow:0 0 0 1.5px var(--terra)}
+.day.today .dn::after{content:" · hoy";font-family:"DM Sans";font-size:13px;color:var(--terra);font-weight:700}
+.count{font-size:13px;color:var(--mute);margin-left:8px}
+.tasks{padding:0 14px 14px}
+.task{display:flex;gap:9px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
+.task .t{flex:1;overflow-wrap:anywhere}
+.task.done .t{text-decoration:line-through;color:var(--mute)}
+.lt{flex:none;width:34px;height:34px;border-radius:50%;border:0;color:#fff;font-family:"DM Serif Display",serif;font-size:18px;display:grid;place-items:center}
+.lt.A{background:#2F5D62}.lt.B{background:#5F7F96}.lt.C{background:#7E9C86}.lt.D{background:#C27C5A}.lt.E{background:#8B9396}
+.del{border:0;background:none;color:var(--mute);width:36px;height:36px;font-size:20px;flex:none}
+.add{display:flex;gap:8px;margin-top:10px}
+.add select{width:62px;flex:none;padding:10px 6px}
+.add input{flex:1}
+.empty{color:var(--mute);font-size:14px;padding:8px 0}
+</style>
+<section class="view on" id="v-semana">
+ <div class="card start" id="startcard" hidden>
+  <div class="k2">Empieza aquí</div>
+  <h2>Elige tus áreas y pinta tu rueda de la vida</h2>
+  <p class="sub">Es tu punto de partida: vas a ver cómo estás hoy en cada área de tu vida y, cada trimestre, cuánto avanzaste.</p>
+  <button class="btn" data-open="1">Elegir mis áreas</button>
+ </div>
+ <div class="weeknav">
+  <button class="iconbtn" id="wprev" aria-label="Semana anterior">‹</button>
+  <div class="mid"><h1 id="wtitle">Semana</h1><div class="dates" id="wdates"></div></div>
+  <button class="iconbtn" id="wnext" aria-label="Semana siguiente">›</button>
+ </div>
+ <div class="card hero">
+  <svg class="ring" viewBox="0 0 100 100" id="ring"></svg>
+  <div><h2 id="ringtxt">Tus rocas de la semana</h2><p class="sub" id="ringsub"></p>
+   <button class="btn small" id="wtoday" style="background:#F8F4EE;color:#2F5D62">Ir a esta semana</button></div>
+ </div>
+ <div class="card">
+  <h2>Tabla de Prioridades Semanales</h2>
+  <p class="sub">1 o 2 pasos de acción por área. Márcalos cuando los cumplas.</p>
+  <div class="tps" id="tps"></div>
+ </div>
+ <div class="card">
+  <h2>Mi semana</h2>
+  <p class="sub">Agenda primero tus rocas. Toca la letra para cambiarla: A hoy · B esta semana · C este mes · D delegar · E eliminar.</p>
+  <div class="days" id="days"></div>
+ </div>
+ <div class="card">
+  <h2>Revisión de la semana anterior</h2>
+  <p class="sub">Al comenzar la semana: reevalúa, reagenda y recarga.</p>
+  <div class="q"><i style="background:#7E9C86">✓</i>¿Qué cumplí?</div><textarea data-rv="0"></textarea>
+  <div class="q"><i style="background:#C27C5A">✕</i>¿Qué no cumplí y por qué?</div><textarea data-rv="1"></textarea>
+  <div class="q"><i style="background:#4A5560">↻</i>¿Qué reevalúo y reagendo?</div><textarea data-rv="2"></textarea>
+ </div>
+</section>
+
+<style>
+.monthnav{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.monthnav h1{flex:1;text-align:center;font-size:30px;text-transform:capitalize}
+.habit{margin-bottom:18px}
+.habit .hh{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.habit .hn{flex:1;font-weight:700;font-size:17px}
+.habit .hc{font-size:13.5px;color:var(--mute)}
+.grid7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.grid7 .wd{font-size:11.5px;color:var(--mute);text-align:center;font-weight:700}
+.dot{aspect-ratio:1;max-height:44px;border-radius:50%;border:1.5px solid var(--line);background:var(--bg);font-size:13px;display:grid;place-items:center;padding:0;color:var(--mute)}
+.dot.on{background:var(--pet);border-color:var(--pet);color:var(--bg);font-weight:700}
+.dot.td{border-color:var(--terra);border-width:2.5px}
+.dot.fut{opacity:.45}
+</style>
+<section class="view" id="v-habitos">
+ <div class="monthnav">
+  <button class="iconbtn" id="mprev" aria-label="Mes anterior">‹</button>
+  <h1 id="mtitle"></h1>
+  <button class="iconbtn" id="mnext" aria-label="Mes siguiente">›</button>
+ </div>
+ <div class="card">
+  <h2>Registro de hábitos</h2>
+  <p class="sub">Toca cada día que lo cumples.</p>
+  <div id="habits"></div>
+  <div class="add"><input type="text" id="newhabit" placeholder="Nuevo hábito (ej.: tomar 2 litros de agua)"><button class="btn small" id="addhabit">Agregar</button></div>
+ </div>
+ <div class="card">
+  <h2>Logros y aprendizajes del mes</h2>
+  <label class="l" for="mlog">Logros del mes</label><textarea id="mlog" data-mf="logros"></textarea>
+  <label class="l" for="mlearn">Lo que aprendí</label><textarea id="mlearn" data-mf="aprendi"></textarea>
+ </div>
+</section>
+
+<style>
+.wheelwrap{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.fig{position:relative;width:100%;max-width:460px;margin:0 auto;aspect-ratio:1.39}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;gap:16px;justify-content:center;font-size:13.5px;color:var(--mute);flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:18px;height:0;border-top:3px solid var(--pet);vertical-align:middle;margin-right:6px}
+.legend span.b::before{border-top:2px dashed var(--terra)}
+.sl{display:grid;grid-template-columns:96px minmax(0,1fr) 30px;gap:10px;align-items:center;margin:10px 0}
+.sl b{font-size:14px;color:var(--c)}
+.sl output{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--c);height:32px}
+.hist{list-style:none;padding:0;margin:8px 0 0}
+.hist li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.hist small{color:var(--mute)}
+.mych{display:flex;flex-wrap:wrap;gap:8px}.mych span{border-radius:999px;padding:7px 14px;color:#fff;background:var(--c);font-weight:700;font-size:15px}
+.start{background:var(--terra);border:0;color:#fff}.start h2{color:#fff}.start .sub{color:#FBEDE5}.start .btn{background:#fff;color:#8E4F31}
+.k2{font-size:13px;font-weight:700;letter-spacing:.08em;margin-bottom:4px;color:#FBEDE5}
+.goal{border-left:5px solid var(--c);padding-left:12px;margin:14px 0}
+.goal b{color:var(--c);font-size:14px}
+</style>
+<section class="view" id="v-rueda">
+ <div class="card">
+  <h2>Mis áreas de vida</h2>
+  <p class="sub">De 4 a 6 áreas que hoy son tus mayores prioridades.</p>
+  <div class="mych" id="myareas"></div>
+  <button class="btn" data-open="1" style="margin-top:12px">Elegir mis áreas</button>
+ </div>
+ <div class="card">
+  <h2>Rueda de la vida</h2>
+  <p class="sub">¿Cómo te sientes hoy en cada área, del 0 al 10?</p>
+  <div class="fig"><svg id="wheel" viewBox="-80 -12 460 330" role="img" aria-label="Rueda de la vida"></svg></div>
+  <div class="legend"><span>Hoy</span><span class="b" id="lgb">Punto de partida</span></div>
+  <div id="sliders"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px">
+   <select id="snaplabel" style="flex:1;min-width:170px"><option>Punto de partida</option><option>Revisión del trimestre 1</option><option>Revisión del trimestre 2</option><option>Revisión del trimestre 3</option><option>Cierre del año</option></select>
+   <button class="btn" id="savesnap">Guardar revisión</button>
+  </div>
+  <ul class="hist" id="hist"></ul>
+ </div>
+ <div class="card">
+  <h2>Mi año: visión y metas</h2>
+  <label class="l" for="gintro">Al terminar este año, quiero…</label><textarea id="gintro" data-g="intro"></textarea>
+  <div id="goals"></div>
+ </div>
+</section>
+
+<style>
+details.m{border-bottom:1px solid var(--line)}
+details.m summary{font-family:"DM Serif Display",serif;font-size:21px;color:var(--pet);padding:14px 0;cursor:pointer;list-style:none;display:flex;justify-content:space-between;min-height:52px;align-items:center}
+details.m summary::after{content:"+";font-family:"DM Sans";color:var(--terra);font-size:24px}
+details.m[open] summary::after{content:"–"}
+details.m .mb{padding:0 0 16px}
+details.m p{margin:0 0 10px}
+.abc{display:grid;gap:9px}
+.abc div{display:flex;gap:12px;align-items:center}
+.areas-ed .sl{grid-template-columns:18px minmax(0,1fr)}
+.sw{width:18px;height:18px;border-radius:50%;background:var(--c)}
+.credit{text-align:center;color:var(--mute);font-size:14px;margin-top:22px}
+.credit a{color:var(--pet);font-weight:700}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:9}
+.toast.on{opacity:1}
+</style>
+<section class="view" id="v-metodo">
+ <div class="card">
+  <h2>La metodología</h2>
+  <details class="m" open><summary>¿Cómo se usa?</summary><div class="mb">
+   <p><b>Puedes empezar cuando quieras.</b> No necesitas esperar al 1° de enero para plantearte nuevos desafíos.</p>
+   <p>Elige un día y una hora fijos para planificar, por ejemplo el domingo de tarde con un café. Ese ratito de 30 minutos es lo que hace que la agenda funcione.</p></div></details>
+  <details class="m"><summary>Hechos sobre el tiempo</summary><div class="mb">
+   <p><b>Es un recurso limitado e inflexible:</b> 24 horas por día para todas las personas.</p>
+   <p><b>No se puede pedir prestado</b> ni guardar para después.</p>
+   <p>Nunca vas a “encontrar” el tiempo que te falta: vale la pena detenerte a pensar cómo lo estás usando.</p>
+   <p>Siempre habrá más cosas para hacer que tiempo para hacerlas.</p>
+   <p>La clave es <b>el enfoque, no la eficiencia.</b></p></div></details>
+  <details class="m"><summary>Primero, las rocas</summary><div class="mb">
+   <p>Si llenas un frasco empezando por la arena, las rocas ya no entran. Si pones primero las rocas, la arena se acomoda entre ellas.</p>
+   <p><b>Tus prioridades son las rocas:</b> agéndalas primero. El resto de las actividades encontrará su lugar alrededor. <i>(Una idea de Stephen Covey.)</i></p></div></details>
+  <details class="m"><summary>Cinco pasos</summary><div class="mb">
+   <p><b>1. Reserva 30 minutos por semana</b> para reflexionar, evaluar la semana anterior y planificar la siguiente.</p>
+   <p><b>2. Define tus áreas de vida:</b> de 4 a 6 áreas que hoy son tus mayores prioridades.</p>
+   <p><b>3. Elige 1 o 2 pasos de acción por área,</b> los más importantes para esta semana.</p>
+   <p><b>4. Agenda tus rocas</b> en un día concreto, antes que el resto de las tareas.</p>
+   <p><b>5. Dedica 5 minutos cada día</b> a revisar tu tabla, ajustar y clasificar tus tareas con el método ABCDE.</p></div></details>
+  <details class="m"><summary>Método ABCDE</summary><div class="mb"><div class="abc">
+   <div><span class="lt A">A</span>Lo más importante: se hace hoy.</div>
+   <div><span class="lt B">B</span>Importancia normal: se hace esta semana.</div>
+   <div><span class="lt C">C</span>Baja importancia: tiene plazo este mes.</div>
+   <div><span class="lt D">D</span>Delegar o hacer diferente.</div>
+   <div><span class="lt E">E</span>Eliminar: elegir conscientemente no hacerlo.</div></div>
+   <p style="margin-top:10px"><i>(Una herramienta de Brian Tracy.)</i></p></div></details>
+ </div>
+ <div class="card areas-ed">
+  <h2>Ajustes</h2>
+  <label class="l" for="uname">Tu nombre</label><input type="text" id="uname" placeholder="¿Cómo te llamas?">
+  <label class="l">Tus áreas de vida</label>
+  <p class="sub" style="margin:0">Puedes cambiarles el nombre aquí, o elegir otras (de 4 a 6).</p>
+  <div id="areaed"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"><button class="btn small ghost" id="chgareas">Elegir otras áreas</button><button class="btn small ghost" id="redo">Ver la bienvenida otra vez</button></div>
+  <label class="l">Respaldo de tus datos</label>
+  <p class="sub" style="margin:0 0 8px">Tus datos se guardan solo en este dispositivo. Guarda un respaldo de vez en cuando.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn small" id="bkdown">Descargar respaldo</button>
+   <button class="btn small ghost" id="bkcopy">Copiar respaldo</button>
+   <button class="btn small ghost" id="bkshow">Restaurar</button>
+  </div>
+  <div id="restore" hidden style="margin-top:10px">
+   <textarea id="bktext" placeholder="Pega aquí el texto del respaldo"></textarea>
+   <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><input type="file" id="bkfile" accept=".json,application/json" style="flex:1"><button class="btn small" id="bkload">Restaurar</button></div>
+  </div>
+ </div>
+ <p class="credit">Planifica Time · creada por <b>Verónica Salas</b>, Coaching<br><a href="https://www.instagram.com/veronicasalascoaching/">@veronicasalascoaching</a></p>
+</section>
+</main>
+
+<style>
+.ob[hidden],[hidden]{display:none!important}
+.ob{position:fixed;inset:0;z-index:20;background:var(--petbg);color:#F8F4EE;display:flex;align-items:center;justify-content:center;padding:24px}
+.ob .in{max-width:440px}
+.ob h1{font-size:44px;margin:6px 0 14px;color:#fff}
+.ob p{font-size:17px;line-height:1.5;color:#E6EEEC}
+.ob input{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);color:#fff;margin:6px 0 16px}
+.ob input::placeholder{color:#C9D6D4}
+.ob .k{font-size:13px;letter-spacing:.12em;color:#E8B79C;font-weight:700}
+.ob{align-items:flex-start;overflow-y:auto}
+.ob .in{width:100%;padding:12px 0 40px;margin:auto 0}
+.ob h1{font-size:clamp(34px,9vw,44px)}
+.ob .stepn{display:flex;gap:6px;margin:4px 0 18px}.ob .stepn i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.22)}.ob .stepn i.on{background:#E19C79}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.chip{border:1.5px solid rgba(255,255,255,.45);background:transparent;color:#fff;border-radius:999px;padding:9px 15px;min-height:44px;font-size:15.5px}
+.chip.on{background:#F8F4EE;color:#2F5D62;border-color:#F8F4EE;font-weight:700}
+.chip .n{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#C27C5A;color:#fff;font-size:12px;margin-right:6px}
+.ob .hint{font-size:14.5px;color:#C9D6D4}
+.ob .row2{display:flex;gap:8px}.ob .row2 input{margin:0;flex:1;width:auto}.ob .row2 .btn{flex:none}
+.ob .wcard{background:#F8F4EE;color:#2B3437;border-radius:16px;padding:14px 14px 6px;margin:10px 0 16px}
+.ob .wcard .sl b{font-size:14px}
+.ob .go{background:#C27C5A;color:#fff;width:100%;margin-top:6px}
+.ob .go:disabled{opacity:.45}
+.ob .back{background:none;border:0;color:#EDE4D6;padding:12px 0;min-height:44px;font-size:15px}
+</style>
+<div class="ob" id="ob" hidden><div class="in" id="obin"></div></div>
+
+<nav class="tabs" id="tabs">
+ <button class="on" data-v="semana"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>Semana</button>
+ <button data-v="habitos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M8.2 12.3l2.6 2.6 5-5.2"/></svg>Hábitos</button>
+ <button data-v="rueda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5v17M4.6 7.7l14.8 8.6M4.6 16.3l14.8-8.6"/></svg>Rueda</button>
+ <button data-v="metodo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 5.5c3-1 5.5-.8 8 1 2.5-1.8 5-2 8-1V19c-3-1-5.5-.8-8 1-2.5-1.8-5-2-8-1z"/><path d="M12 6.5V20"/></svg>Método</button>
+</nav>
+<div class="toast" id="toast"></div>
+
+<script>
+{
+const COLORS=["#2F5D62","#C27C5A","#4A5560","#7E9C86","#C9A24B","#5F7F96"];
+const DARKC=["#7FB3B5","#E19C79","#A8B4BA","#9DBBA4","#DDBA66","#8FB0C7"];
+const KEY="planificaTime.v1";
+const DN=["Lunes","Martes","Miércoles","Jueves","Viernes","Sábado","Domingo"];
+const MN=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const LET=["A","B","C","D","E"];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=s=>{const[a,b,c]=s.split("-").map(Number);return new Date(a,b-1,c)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());const w=(x.getDay()+6)%7;return addD(x,-w)};
+const isoWeek=d=>{const t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()+3-(t.getDay()+6)%7);const w1=new Date(t.getFullYear(),0,4);return 1+Math.round(((t-w1)/864e5-3+(w1.getDay()+6)%7)/7)};
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches};
+const col=i=>(dark()?DARKC:COLORS)[i%6];
+
+let S;
+const blank=()=>({name:"",areas:["Física","Emocional","Mental","Social","Valórica","Espiritual"],weeks:{},habits:[],hlog:{},months:{},wheel:{cur:[5,5,5,5,5,5],snaps:[]},goals:{intro:"",rows:Array.from({length:6},()=>["",""])}});
+try{S=JSON.parse(localStorage.getItem(KEY))||null}catch(e){S=null}
+const fresh=!S;
+S=Object.assign(blank(),S||{});
+let saveT;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}},250)};
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("on");setTimeout(()=>t.classList.remove("on"),1800)};
+
+let wk=monday(new Date());
+let mo=new Date();mo.setDate(1);
+const W=()=>{const k=ymd(wk);if(!S.weeks[k])S.weeks[k]={steps:Array.from({length:6},()=>[{t:"",d:false},{t:"",d:false}]),rv:["","",""],days:[[],[],[],[],[],[],[]]};return S.weeks[k]};
+const peekW=()=>S.weeks[ymd(wk)];
+
+/* ---------- hello ---------- */
+function hello(){const h=new Date().getHours();const s=h<12?"Buen día":h<20?"Buenas tardes":"Buenas noches";$("#hello").textContent=S.name?`${s}, ${S.name}`:s}
+
+/* ---------- semana ---------- */
+function ring(){
+ const w=peekW();let tot=0,done=0;
+ if(w)w.steps.slice(0,S.areas.length).forEach(a=>a.forEach(s=>{if(s.t.trim()){tot++;if(s.d)done++}}));
+ const p=tot?done/tot:0,r=40,C=2*Math.PI*r;
+ $("#ring").innerHTML=`<circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="10"/><circle cx="50" cy="50" r="${r}" fill="none" stroke="#E19C79" stroke-width="10" stroke-linecap="round" stroke-dasharray="${(C*p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 50 50)"/><text x="50" y="57" text-anchor="middle" font-family="DM Serif Display, serif" font-size="24" fill="#fff">${Math.round(p*100)}%</text>`;
+ $("#ringtxt").textContent=tot?(done===tot?"¡Semana cumplida!":`${done} de ${tot} pasos cumplidos`):"Tus rocas de la semana";
+ $("#ringsub").textContent=tot?"Tus pasos de acción de esta semana.":"Empieza escribiendo 1 o 2 pasos por área en tu tabla.";
+}
+function renderWeek(){
+ const end=addD(wk,6),cur=ymd(monday(new Date()))===ymd(wk);
+ $("#wtitle").textContent=`Semana ${isoWeek(wk)}`;
+ const f=(d)=>`${d.getDate()} ${MN[d.getMonth()].slice(0,3)}`;
+ $("#wdates").textContent=`${f(wk)} – ${f(end)} ${end.getFullYear()}${cur?" · esta semana":""}`;
+ $("#wtoday").hidden=cur;
+ const w=peekW()||{steps:Array.from({length:6},()=>[{t:"",d:false},{t:"",d:false}]),rv:["","",""],days:[[],[],[],[],[],[],[]]};
+ $("#tps").innerHTML=S.areas.map((a,i)=>`<div class="area" style="--c:${col(i)}"><div class="an">${esc(a)}</div>${[0,1].map(j=>{const s=w.steps[i][j];return `<div class="step${s.d?" done":""}"><input type="checkbox" class="chk" data-sc="${i},${j}" ${s.d?"checked":""} aria-label="Cumplido"><input type="text" data-st="${i},${j}" value="${esc(s.t)}" placeholder="${j?"2° paso (opcional)":"1° paso de acción"}"></div>`}).join("")}</div>`).join("");
+ const today=ymd(new Date());
+ $("#days").innerHTML=DN.map((n,d)=>{const date=addD(wk,d),isT=ymd(date)===today;const ts=[...w.days[d]].sort((a,b)=>LET.indexOf(a.l)-LET.indexOf(b.l));
+  const open=isT||(!cur&&d===0)?" open":"";
+  return `<details class="day${isT?" today":""}"${open} data-day="${d}"><summary><span><span class="dn">${n}</span><span class="count">${ts.length?ts.filter(t=>t.d).length+"/"+ts.length:""}</span></span><span class="dd">${date.getDate()} ${MN[date.getMonth()].slice(0,3)}</span></summary><div class="tasks">${ts.length?ts.map(t=>`<div class="task${t.d?" done":""}"><button class="lt ${t.l}" data-cl="${d},${t.id}" aria-label="Cambiar letra">${t.l}</button><span class="t">${esc(t.t)}</span><input type="checkbox" class="chk" data-td="${d},${t.id}" ${t.d?"checked":""} aria-label="Hecho"><button class="del" data-tx="${d},${t.id}" aria-label="Borrar">×</button></div>`).join(""):`<div class="empty">Sin tareas todavía.</div>`}<form class="add" data-add="${d}"><select aria-label="Letra">${LET.map(l=>`<option>${l}</option>`).join("")}</select><input type="text" placeholder="Nueva tarea" aria-label="Nueva tarea"><button class="btn small">+</button></form></div></details>`}).join("");
+ document.querySelectorAll("[data-rv]").forEach(t=>t.value=w.rv[t.dataset.rv]||"");
+ ring();
+}
+$("#wprev").onclick=()=>{wk=addD(wk,-7);renderWeek()};
+$("#wnext").onclick=()=>{wk=addD(wk,7);renderWeek()};
+$("#wtoday").onclick=()=>{wk=monday(new Date());renderWeek()};
+const vs=$("#v-semana");
+vs.addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.st){const[i,j]=t.dataset.st.split(",").map(Number);W().steps[i][j].t=t.value;save();ring()}
+ else if(t.dataset.rv){W().rv[t.dataset.rv]=t.value;save()}});
+vs.addEventListener("change",e=>{const t=e.target;
+ if(t.dataset.sc){const[i,j]=t.dataset.sc.split(",").map(Number);W().steps[i][j].d=t.checked;t.closest(".step").classList.toggle("done",t.checked);save();ring();if(t.checked)toast("¡Bien! Un paso más")}
+ else if(t.dataset.td){const[d,id]=t.dataset.td.split(",");const x=W().days[d].find(z=>z.id===id);x.d=t.checked;save();renderWeekKeep(d)}});
+vs.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.cl){const[d,id]=b.dataset.cl.split(",");const x=W().days[d].find(z=>z.id===id);x.l=LET[(LET.indexOf(x.l)+1)%5];save();renderWeekKeep(d)}
+ if(b.dataset.tx){const[d,id]=b.dataset.tx.split(",");W().days[d]=W().days[d].filter(z=>z.id!==id);save();renderWeekKeep(d)}});
+vs.addEventListener("submit",e=>{e.preventDefault();const f=e.target,d=f.dataset.add,inp=f.querySelector("input"),v=inp.value.trim();if(!v)return;W().days[d].push({id:uid(),l:f.querySelector("select").value,t:v,d:false});save();renderWeekKeep(d,true)});
+function renderWeekKeep(d,focus){const open=[...document.querySelectorAll(".day[open]")].map(x=>x.dataset.day);renderWeek();document.querySelectorAll(".day").forEach(x=>x.open=open.includes(x.dataset.day));if(focus)document.querySelector(`[data-add="${d}"] input`)?.focus()}
+
+/* ---------- hábitos ---------- */
+function renderHabits(){
+ const y=mo.getFullYear(),m=mo.getMonth(),n=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7,today=ymd(new Date());
+ $("#mtitle").textContent=`${MN[m]} ${y}`;
+ const mk=`${y}-${pad(m+1)}`;
+ $("#habits").innerHTML=S.habits.length?S.habits.map(h=>{let cnt=0;const cells=[];
+  for(let i=0;i<off;i++)cells.push("<span></span>");
+  for(let d=1;d<=n;d++){const k=`${mk}-${pad(d)}`,on=(S.hlog[h.id]||{})[k];if(on)cnt++;cells.push(`<button class="dot${on?" on":""}${k===today?" td":""}${k>today?" fut":""}" data-hd="${h.id},${k}" aria-label="Día ${d}" aria-pressed="${!!on}">${d}</button>`)}
+  return `<div class="habit"><div class="hh"><span class="hn">${esc(h.name)}</span><span class="hc">${cnt} de ${n} días</span><button class="del" data-hx="${h.id}" aria-label="Borrar hábito">×</button></div><div class="grid7">${["L","M","M","J","V","S","D"].map(x=>`<span class="wd">${x}</span>`).join("")}${cells.join("")}</div></div>`}).join(""):`<p class="empty">Todavía no agregaste hábitos. Empieza con uno o dos.</p>`;
+ const mf=S.months[mk]||{};document.querySelectorAll("[data-mf]").forEach(t=>t.value=mf[t.dataset.mf]||"");
+}
+$("#mprev").onclick=()=>{mo.setMonth(mo.getMonth()-1);renderHabits()};
+$("#mnext").onclick=()=>{mo.setMonth(mo.getMonth()+1);renderHabits()};
+const addHabit=()=>{const v=$("#newhabit").value.trim();if(!v)return;S.habits.push({id:uid(),name:v});$("#newhabit").value="";save();renderHabits()};
+$("#addhabit").onclick=addHabit;$("#newhabit").addEventListener("keydown",e=>{if(e.key==="Enter")addHabit()});
+$("#v-habitos").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.hd){const[id,k]=b.dataset.hd.split(",");const l=S.hlog[id]||(S.hlog[id]={});if(l[k])delete l[k];else l[k]=1;save();renderHabits()}
+ if(b.dataset.hx){const h=S.habits.find(z=>z.id===b.dataset.hx);if(b.dataset.sure){S.habits=S.habits.filter(z=>z!==h);delete S.hlog[h.id];save();renderHabits()}else{b.dataset.sure=1;b.textContent="¿Borrar?";b.style.width="auto";b.style.color="#C27C5A";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="×";b.style.width="";b.style.color=""}},3000)}}});
+$("#v-habitos").addEventListener("input",e=>{const t=e.target;if(t.dataset.mf){const mk=`${mo.getFullYear()}-${pad(mo.getMonth()+1)}`;(S.months[mk]||(S.months[mk]={}))[t.dataset.mf]=t.value;save()}});
+
+/* ---------- rueda ---------- */
+function wheelSVG(names,vals,base,light){
+ const c=150,R=128,n=names.length;
+ const pt=(i,v)=>{const a=-Math.PI/2+i*2*Math.PI/n;return[c+R*v/10*Math.cos(a),c+R*v/10*Math.sin(a)]};
+ const ln=light?"#E2DDD4":"var(--line)",pc=light?"#2F5D62":"var(--pet)",tc=light?"#C27C5A":"var(--terra)",cc=i=>light?COLORS[i%6]:col(i);
+ let o="";
+ for(let k=2;k<=10;k+=2){o+=`<polygon points="${[...Array(n)].map((_,i)=>pt(i,k).map(x=>x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${ln}" stroke-width="${k===10?1.6:1}"/>`}
+ for(let i=0;i<n;i++){const[x,y]=pt(i,10);o+=`<line x1="${c}" y1="${c}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${ln}"/>`;
+  const a=-Math.PI/2+i*2*Math.PI/n,lx=c+(R+14)*Math.cos(a),ly=c+(R+14)*Math.sin(a),an=Math.cos(a)>.3?"start":Math.cos(a)<-.3?"end":"middle",dy=Math.sin(a)>.3?14:Math.sin(a)<-.3?-4:5;
+  const nm=names[i].trim(),sp=nm.length>10&&nm.includes(" ")?nm.lastIndexOf(" ",Math.ceil(nm.length/2)+3):-1,lines=sp>0?[nm.slice(0,sp),nm.slice(sp+1)]:[nm];
+  const y0=ly+dy-(lines.length>1&&Math.sin(a)<-.3?18:lines.length>1&&Math.abs(Math.sin(a))<=.3?9:0);
+  o+=`<text x="${lx.toFixed(1)}" y="${y0.toFixed(1)}" text-anchor="${an}" font-family="DM Sans, sans-serif" font-size="17" font-weight="700" fill="${cc(i)}">${lines.map((l,j)=>`<tspan x="${lx.toFixed(1)}" dy="${j?18:0}">${esc(l.slice(0,13))}</tspan>`).join("")}</text>`}
+ if(base&&base.length===n)o+=`<polygon points="${base.map((v,i)=>pt(i,v).map(x=>x.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="${tc}" stroke-width="2" stroke-dasharray="5 4"/>`;
+ o+=`<polygon points="${vals.map((v,i)=>pt(i,v).map(x=>x.toFixed(1)).join(",")).join(" ")}" fill="${pc}" fill-opacity=".22" stroke="${pc}" stroke-width="2.5" stroke-linejoin="round"/>`;
+ vals.forEach((v,i)=>{const[x,y]=pt(i,v);o+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${cc(i)}"/>`});
+ return o;
+}
+function wheel(){
+ const n=S.areas.length,base=S.wheel.snaps.find(s=>s.v.length===n);
+ $("#wheel").innerHTML=wheelSVG(S.areas,S.wheel.cur.slice(0,n),base&&base.v);
+ $("#lgb").hidden=!base;if(base)$("#lgb").textContent=`${base.label} (${base.d.split("-").reverse().join("/")})`;
+}
+function renderRueda(){
+ $("#sliders").innerHTML=S.areas.map((a,i)=>`<div class="sl" style="--c:${col(i)}"><b>${esc(a)}</b><input type="range" min="0" max="10" step="1" value="${S.wheel.cur[i]}" data-wr="${i}" aria-label="${esc(a)}"><output>${S.wheel.cur[i]}</output></div>`).join("");
+ const avg=v=>v.reduce((a,b)=>a+b,0)/v.length;
+ $("#hist").innerHTML=S.wheel.snaps.map((s,k)=>`<li><span>${esc(s.label)}<br><small>${s.d.split("-").reverse().join("/")}</small></span><span style="text-align:right">Promedio <b>${avg(s.v).toFixed(1)}</b>${k?`<br><small>${(()=>{const dlt=avg(s.v)-avg(S.wheel.snaps[0].v);return(dlt>=0?"+":"")+dlt.toFixed(1)+" vs. inicio"})()}</small>`:""}</span></li>`).join("");
+ const sel=$("#snaplabel");sel.selectedIndex=Math.min(S.wheel.snaps.length,4);
+ $("#goals").innerHTML=S.areas.map((a,i)=>`<div class="goal" style="--c:${col(i)}"><b>${esc(a)}</b><label class="l" for="g${i}a">Meta del año</label><input type="text" id="g${i}a" data-gr="${i},0" value="${esc(S.goals.rows[i][0])}"><label class="l" for="g${i}b">¿Cómo sabré que la logré?</label><input type="text" id="g${i}b" data-gr="${i},1" value="${esc(S.goals.rows[i][1])}"></div>`).join("");
+ $("#gintro").value=S.goals.intro;
+ wheel();
+}
+$("#v-rueda").addEventListener("input",e=>{const t=e.target;
+ if(t.dataset.wr){S.wheel.cur[t.dataset.wr]=+t.value;t.nextElementSibling.textContent=t.value;save();wheel()}
+ if(t.dataset.gr){const[i,j]=t.dataset.gr.split(",").map(Number);S.goals.rows[i][j]=t.value;save()}
+ if(t.dataset.g){S.goals.intro=t.value;save()}});
+$("#savesnap").onclick=()=>{S.wheel.snaps.push({label:$("#snaplabel").value,d:ymd(new Date()),v:S.wheel.cur.slice(0,S.areas.length),a:[...S.areas]});save();renderRueda();toast("Revisión guardada")};
+
+/* ---------- ajustes ---------- */
+function renderSettings(){
+ $("#uname").value=S.name;
+ $("#areaed").innerHTML=S.areas.map((a,i)=>`<div class="sl" style="--c:${col(i)}"><span class="sw"></span><input type="text" data-ar="${i}" value="${esc(a)}" aria-label="Área ${i+1}"></div>`).join("");
+}
+$("#uname").addEventListener("input",e=>{S.name=e.target.value.trim();save();hello()});
+$("#areaed").addEventListener("input",e=>{const i=e.target.dataset.ar;if(i!=null){S.areas[i]=e.target.value||`Área ${+i+1}`;save()}});
+const dump=()=>JSON.stringify(S);
+$("#bkdown").onclick=()=>{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([dump()],{type:"application/json"}));a.download=`planifica-time-respaldo-${ymd(new Date())}.json`;document.body.appendChild(a);a.click();a.remove();toast("Respaldo descargado")}catch(e){toast("Usa «Copiar respaldo»")}};
+$("#bkcopy").onclick=async()=>{try{await navigator.clipboard.writeText(dump());toast("Respaldo copiado: pégalo en un mail o nota")}catch(e){$("#restore").hidden=false;$("#bktext").value=dump();$("#bktext").select();toast("Copia el texto seleccionado")}};
+$("#bkshow").onclick=()=>{$("#restore").hidden=!$("#restore").hidden};
+$("#bkfile").onchange=async e=>{const f=e.target.files[0];if(f)$("#bktext").value=await f.text()};
+$("#bkload").onclick=()=>{try{const d=JSON.parse($("#bktext").value);if(!d.weeks||!d.areas)throw 0;S=Object.assign(blank(),d);save();renderAll();toast("Datos restaurados")}catch(e){toast("Ese texto no es un respaldo válido")}};
+
+/* ---------- navegación ---------- */
+const VIEWS=["semana","habitos","rueda","metodo"];
+function show(v){if(!VIEWS.includes(v))v="semana";document.querySelectorAll(".view").forEach(x=>x.classList.toggle("on",x.id==="v-"+v));document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));window.scrollTo(0,0)}
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest("button");if(b){if(location.hash!=="#"+b.dataset.v)location.hash=b.dataset.v;else show(b.dataset.v)}});
+addEventListener("hashchange",()=>show(location.hash.slice(1)));
+function renderAll(){$("#startcard").hidden=S.wheel.snaps.length>0;$("#myareas").innerHTML=S.areas.map((a,i)=>`<span style="--c:${col(i)}">${esc(a)}</span>`).join("");hello();renderWeek();renderHabits();renderRueda();renderSettings()}
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",renderAll);
+new MutationObserver(renderAll).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+/* ---------- bienvenida: nombre → áreas → rueda ---------- */
+const SUG=["Física","Emocional","Mental","Social","Valórica","Espiritual","Profesional","Familia","Pareja","Economía","Salud","Tiempo libre","Estudio","Hogar"];
+let ob={step:0,pick:[],vals:[]};
+const OB=$("#obin");
+function obRender(){
+ const bar=`<div class="stepn">${[0,1,2].map(i=>`<i class="${i<=ob.step?"on":""}"></i>`).join("")}</div>`;
+ if(ob.step===0){OB.innerHTML=`${bar}<div class="k">PLANIFICA TIME</div><h1>¡Hola!</h1>
+  <p>Esta app te ayuda a organizar tu tiempo según tus <b>prioridades reales</b> y a definir tus objetivos de cada semana sin dejar de lado ningún área de tu vida.</p>
+  <p>Empecemos por conocerte: vas a elegir tus áreas de vida y ver cómo estás hoy en cada una.</p>
+  <label class="l" for="obname" style="color:#EDE4D6">¿Cómo te llamas?</label>
+  <input type="text" id="obname" placeholder="Tu nombre" value="${esc(S.name)}">
+  <button class="btn go" data-ob="next">Empezar</button>`}
+ else if(ob.step===1){const all=[...new Set([...SUG,...ob.pick])];
+  OB.innerHTML=`${bar}<div class="k">PASO 1 DE 2</div><h1>Elige tus áreas de vida</h1>
+  <p>¿Qué áreas, personales y profesionales, son hoy tus mayores prioridades? Elige <b>de 4 a 6</b>.</p>
+  <p class="hint">Las seis primeras son una guía: Física, Emocional, Mental, Social, Valórica y Espiritual.</p>
+  <div class="chips">${all.map(a=>{const k=ob.pick.indexOf(a);return `<button class="chip${k>=0?" on":""}" data-chip="${esc(a)}" aria-pressed="${k>=0}">${k>=0?`<span class="n">${k+1}</span>`:""}${esc(a)}</button>`}).join("")}</div>
+  <div class="row2"><input type="text" id="obcustom" placeholder="Otra área…" maxlength="20"><button class="btn small" data-ob="addc" style="background:#F8F4EE;color:#2F5D62">Agregar</button></div>
+  <p class="hint" style="margin-top:14px">${ob.pick.length} elegida${ob.pick.length===1?"":"s"}${ob.pick.length<4?` · te falta${4-ob.pick.length>1?"n":""} ${4-ob.pick.length}`:ob.pick.length===6?" · llegaste al máximo":""}</p>
+  <button class="btn go" data-ob="next" ${ob.pick.length<4?"disabled":""}>Continuar</button>
+  <button class="back" data-ob="back">‹ Volver</button>`}
+ else{OB.innerHTML=`${bar}<div class="k">PASO 2 DE 2</div><h1>Tu rueda de la vida</h1>
+  <p>¿Cómo te sientes hoy en cada área? Muévelo del 0 al 10. Esta rueda será tu <b>punto de partida</b> para ver cuánto avanzas.</p>
+  <div class="wcard"><svg id="obwheel" viewBox="-80 -12 460 330" style="width:100%;display:block" role="img" aria-label="Rueda de la vida"></svg>
+  ${ob.pick.map((a,i)=>`<div class="sl" style="--c:${COLORS[i%6]}"><b>${esc(a)}</b><input type="range" min="0" max="10" value="${ob.vals[i]}" data-obv="${i}" aria-label="${esc(a)}"><output>${ob.vals[i]}</output></div>`).join("")}</div>
+  <button class="btn go" data-ob="finish">Guardar mi punto de partida</button>
+  <button class="back" data-ob="back">‹ Volver a mis áreas</button>`;
+  $("#obwheel").innerHTML=wheelSVG(ob.pick,ob.vals,null,true)}
+ $("#ob").scrollTop=0;
+}
+function obOpen(step){ob={step,pick:step===0&&fresh?[]:[...S.areas],vals:[]};$("#ob").hidden=false;obRender()}
+$("#ob").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.chip!=null){const a=b.dataset.chip,k=ob.pick.indexOf(a);if(k>=0)ob.pick.splice(k,1);else if(ob.pick.length<6)ob.pick.push(a);else{toast("Máximo 6 áreas");return}obRender();return}
+ const act=b.dataset.ob;
+ if(act==="addc"){const v=$("#obcustom").value.trim();if(v&&!ob.pick.includes(v)){if(ob.pick.length<6)ob.pick.push(v);else{toast("Máximo 6 áreas");return}}obRender()}
+ if(act==="back"){ob.step--;obRender()}
+ if(act==="next"){if(ob.step===0)S.name=$("#obname").value.trim();
+  if(ob.step===1){const keep=ob.pick.map(a=>{const k=S.areas.indexOf(a);return k>=0?S.wheel.cur[k]:5});ob.vals=keep}
+  ob.step++;obRender()}
+ if(act==="finish"){
+  const old=[...S.areas],oldCur=[...S.wheel.cur],oldGoals=S.goals.rows.map(r=>[...r]);
+  S.areas=[...ob.pick];
+  S.wheel.cur=ob.pick.map((a,i)=>ob.vals[i]).concat(Array(6).fill(5)).slice(0,6);
+  S.goals.rows=Array.from({length:6},(_,i)=>{const k=old.indexOf(S.areas[i]);return k>=0?oldGoals[k]:["",""]});
+  const label=S.wheel.snaps.length?"Nuevo punto de partida":"Punto de partida";
+  S.wheel.snaps.unshift({label,d:ymd(new Date()),v:ob.vals.slice(),a:[...S.areas]});
+  $("#ob").hidden=true;save();renderAll();location.hash="semana";show("semana");toast("¡Listo! Ahora escribe tus pasos de la semana")}
+});
+$("#ob").addEventListener("input",e=>{const t=e.target;if(t.dataset.obv!=null){ob.vals[t.dataset.obv]=+t.value;t.nextElementSibling.textContent=t.value;$("#obwheel").innerHTML=wheelSVG(ob.pick,ob.vals,null,true)}});
+$("#ob").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="obcustom")$('[data-ob="addc"]').click();if(e.key==="Enter"&&e.target.id==="obname")$('[data-ob="next"]').click()});
+$("#chgareas").onclick=()=>obOpen(1);
+document.addEventListener("click",e=>{if(e.target.closest("[data-open]"))obOpen(1)});
+$("#redo").onclick=()=>obOpen(0);
+if(fresh)obOpen(0);
+renderAll();show(location.hash.slice(1));
+}
+</script>
+</body>
+</html>
